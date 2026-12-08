@@ -106,6 +106,15 @@ export const ProjectSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   modules: z.array(ModuleSpecSchema).max(60),
+  // Campo agregado después de 1.0.0: los proyectos guardados sin él no llevan revestimientos.
+  cladding: z.array(z.object({
+    id: z.string().min(1).max(40), label: z.string().max(120),
+    widthMm: posMm.max(30000), heightMm: posMm.max(10000),
+    material: z.enum(['wpc', 'pvc_marble']), productId: z.string().min(1),
+    orientation: z.enum(['vertical', 'horizontal']), method: z.enum(['clips', 'adhesive', 'profiles']),
+    openings: z.array(z.object({ id: z.string().min(1).max(40), label: z.string().max(80), widthMm: posMm.max(30000), heightMm: posMm.max(10000), xMm: mm.min(0).max(30000), yMm: mm.min(0).max(10000) })).max(30),
+    outsideCorners: z.number().int().min(0).max(10), insideCorners: z.number().int().min(0).max(10),
+  })).max(30).default([]),
   pricing: PricingSchema,
   cut: z.object({ kerfMm: mm.min(0).max(10), trimMarginMm: mm.min(0).max(50) }),
   // Campo agregado después de 1.0.0: los proyectos guardados sin él usan los valores de taller por defecto.

@@ -1,5 +1,6 @@
 import { catalogLookup, type Catalog } from '../catalog';
 import { defaultMarket } from '../pricing/market';
+import { defaultCladdingWall } from '../engine/cladding';
 import { SCHEMA_VERSION, type ManufacturingSettings, type LedSpec, type MirrorSpec, type ModuleSpec, type PowerSpec, type PricingSettings, type Project } from '../types';
 
 /** Valores de taller por defecto (editables por proyecto). */
@@ -38,6 +39,9 @@ export function defaultPricing(): PricingSettings {
     market: defaultMarket(),
   };
 }
+
+/** Plantilla del catálogo que crea un proyecto sólo de revestimiento de muro. */
+export const WALL_CLADDING_ID = 'wall_cladding';
 
 export const DEFAULT_MIRROR: MirrorSpec = { enabled: false, widthMm: 800, heightMm: 700, gapMm: 200, light: 'none' };
 export const DEFAULT_POWER: PowerSpec = { outlets: 0, usb: false, grommets: 0 };
@@ -108,7 +112,9 @@ export function createProject(input: NewProjectInput, catalog: Catalog): Project
     unit: 'mm',
     createdAt: input.now,
     updatedAt: input.now,
-    modules: [createModule(input.familyId, catalog, 'M01')],
+    // «Revestimiento de pared» empieza sin muebles y con un muro de ejemplo.
+    modules: input.familyId === WALL_CLADDING_ID ? [] : [createModule(input.familyId, catalog, 'M01')],
+    cladding: input.familyId === WALL_CLADDING_ID ? [defaultCladdingWall('P1')] : [],
     pricing: defaultPricing(),
     cut: { kerfMm: 4, trimMarginMm: 10 },
     manufacturing: { ...DEFAULT_MANUFACTURING },

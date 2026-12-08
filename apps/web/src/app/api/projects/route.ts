@@ -1,4 +1,4 @@
-import { DEFAULT_CATALOG, createProject, migrateProject, parseProject, type Project } from '@ms/domain';
+import { DEFAULT_CATALOG, WALL_CLADDING_ID, createProject, migrateProject, parseProject, type Project } from '@ms/domain';
 import { getSession, requireWrite } from '@/server/auth';
 import { BadRequest, handle, json, nowISO, readJson } from '@/server/http';
 import { getRepository } from '@/server/repo';
@@ -39,7 +39,7 @@ export const POST = handle(async (req: Request) => {
     project = parseProject({ ...res.project, id: newId(), createdAt: now, updatedAt: now });
   } else {
     if (!body.name?.trim()) throw new BadRequest('Nombre requerido');
-    if (!DEFAULT_CATALOG.families.some((f) => f.id === body.familyId)) throw new BadRequest('Familia desconocida');
+    if (body.familyId !== WALL_CLADDING_ID && !DEFAULT_CATALOG.families.some((f) => f.id === body.familyId)) throw new BadRequest('Familia desconocida');
     project = createProject({ id: newId(), name: body.name.trim().slice(0, 160), familyId: body.familyId!, customer: body.customer?.slice(0, 160), site: body.site?.slice(0, 240), now }, DEFAULT_CATALOG);
   }
   await repo.createProject(s.workspaceId, project);

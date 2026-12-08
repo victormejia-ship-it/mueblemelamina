@@ -1,5 +1,5 @@
-import { CATEGORY_LABELS, DEFAULT_CATALOG, FAMILIES, calculateProject, createProject } from '@ms/domain';
-import { thumbnailSvg } from '@ms/geometry';
+import { CATEGORY_LABELS, DEFAULT_CATALOG, FAMILIES, WALL_CLADDING_ID, calculateCladding, calculateProject, catalogLookup, createProject, defaultCladdingWall } from '@ms/domain';
+import { claddingSvg, thumbnailSvg } from '@ms/geometry';
 import { CatalogHome, type CatalogItem } from '@/components/CatalogHome';
 
 /**
@@ -21,6 +21,13 @@ export default function Home() {
       dims: `${f.defaults.widthMm} × ${f.defaults.heightMm} × ${f.defaults.depthMm}`,
       svg: thumbnailSvg(p, calc, DEFAULT_CATALOG),
     };
+  });
+  // Revestimiento de muro (lambrín WPC / mármol PVC): no es un mueble, se calcula por m².
+  const wall = defaultCladdingWall('P1');
+  items.push({
+    id: WALL_CLADDING_ID, name: 'Revestimiento de pared', category: 'walls', categoryLabel: CATEGORY_LABELS.walls, status: 'configurable_base_template',
+    dims: `${wall.widthMm} × ${wall.heightMm} muro`,
+    svg: claddingSvg(wall, calculateCladding(wall, catalogLookup(DEFAULT_CATALOG)), { width: 320, minimal: true }),
   });
   return <CatalogHome items={items} categories={Object.entries(CATEGORY_LABELS).map(([id, label]) => ({ id, label }))} />;
 }

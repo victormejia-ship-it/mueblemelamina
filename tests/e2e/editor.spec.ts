@@ -148,7 +148,7 @@ test('página general del taller', async ({ page }) => {
 test('portada: catálogo con búsqueda, categorías y proyectos recientes', async ({ page }) => {
   await page.goto('/');
   const grid = page.getByTestId('catalog-grid');
-  await expect(grid.locator('li')).toHaveCount(28);
+  await expect(grid.locator('li')).toHaveCount(29);
   await expect(grid.locator('svg').first()).toBeVisible();
   await page.getByTestId('catalog-search').fill('closet');
   await expect(grid.locator('li')).toHaveCount(1);
@@ -336,4 +336,28 @@ test('ahorra espacio: escritorio abatible con silueta abierta', async ({ page })
   await page.getByTestId('mod-fold').selectOption('table');
   await openTab(page, 'assembly');
   await expect(page.getByTestId('assembly-guide')).toContainText('Coloca el frente abatible');
+});
+
+test('revestimiento de pared: lambrín WPC y mármol PVC con piezas, huecos y materiales', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('cat-walls').click();
+  await page.getByTestId('family-wall_cladding').click();
+  await page.waitForURL(/\/editor\/?\?id=/);
+  await expect(page.getByTestId('cladding-tab')).toBeVisible();
+  await expect(page.getByTestId('clad-pieces')).toHaveText('19');
+  await expect(page.getByTestId('cladding-materials')).toContainText('Clip');
+  await page.getByTestId('add-door').click();
+  await expect(page.getByTestId('clad-pieces')).not.toHaveText('19');
+  await expect(page.getByTestId('cladding-drawing')).toContainText('Puerta');
+  await page.getByTestId('clad-material-pvc_marble').click();
+  await expect(page.getByTestId('cladding-materials')).toContainText('Adhesivo');
+  await expect(page.getByTestId('cladding-materials')).toContainText('hoja');
+  await page.getByTestId('clad-width').fill('4000');
+  await expect(page.getByTestId('cladding-drawing')).toContainText('4000');
+  await page.getByTestId('group-sell').click();
+  await expect(page.getByTestId('price-breakdown')).toBeVisible();
+  await expect(page.getByTestId('save-state')).toHaveText('Guardado', { timeout: 10_000 });
+  await page.reload();
+  await expect(page.getByTestId('cladding-tab')).toBeVisible();
+  await expect(page.getByTestId('clad-width')).toHaveValue('4000');
 });

@@ -14,12 +14,14 @@ import { AssemblyTab, CutTab, HardwareTab, MachiningTab, PartsTab } from './Prod
 import { ExportTab, HistoryTab, OffersTab, QualityTab, QuoteTab } from './CommercialTabs';
 import { WorkshopTab } from './WorkshopTab';
 import { PriceTab } from './PriceTab';
-import { ArrowLeft, BadgeDollarSign, Box, Calculator, Check, CloudOff, Download, Drill, Factory, Hammer, History, List, LoaderCircle, Scissors, ShieldCheck, Store, Wrench } from 'lucide-react';
+import { CladdingTab } from './CladdingTab';
+import { ArrowLeft, BadgeDollarSign, Box, Calculator, Check, CloudOff, Download, Drill, Factory, Hammer, History, Layers, List, LoaderCircle, Scissors, ShieldCheck, Store, Wrench } from 'lucide-react';
 import { QuickDims } from './QuickDims';
 import { useLang } from '@/lib/lang';
 
 const TABS = [
   { id: 'model', label: 'Modelo', icon: Box },
+  { id: 'cladding', label: 'Revestimiento', icon: Layers },
   { id: 'parts', label: 'Despiece', icon: List },
   { id: 'cut', label: 'Corte', icon: Scissors },
   { id: 'hardware', label: 'Herrajes', icon: Wrench },
@@ -37,7 +39,7 @@ type TabId = (typeof TABS)[number]['id'];
 
 /** Etapas del trabajo: cada una agrupa pocas pestañas para no saturar la vista. */
 const GROUPS: { id: string; label: string; icon: typeof Box; tabs: TabId[] }[] = [
-  { id: 'design', label: 'Diseñar', icon: Box, tabs: ['model'] },
+  { id: 'design', label: 'Diseñar', icon: Box, tabs: ['model', 'cladding'] },
   { id: 'build', label: 'Fabricar', icon: Hammer, tabs: ['parts', 'cut', 'hardware', 'machining', 'assembly', 'workshop'] },
   { id: 'sell', label: 'Vender', icon: BadgeDollarSign, tabs: ['price', 'quote', 'offers'] },
   { id: 'deliver', label: 'Entregar', icon: ShieldCheck, tabs: ['qc', 'export', 'history'] },
@@ -53,7 +55,7 @@ export function Editor({ initial }: { initial: Project }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [offers, setOffers] = useState<SupplierOffer[]>([]);
-  const [tab, setTabState] = useState<TabId>('model');
+  const [tab, setTabState] = useState<TabId>(initial.modules.length === 0 && (initial.cladding?.length ?? 0) > 0 ? 'cladding' : 'model');
   // Recuerda la última pestaña de cada etapa
   const lastTab = useRef<Record<string, TabId>>({});
   const setTab = useCallback((t: TabId) => { lastTab.current[groupOf(t).id] = t; setTabState(t); }, []);
@@ -227,9 +229,12 @@ export function Editor({ initial }: { initial: Project }) {
                       ); })()}
                     </div>
                     {calc.issues.filter((i) => i.severity === 'error').map((i, k) => <Alert key={k} tone="err">{i.moduleId ? `${i.moduleId}: ` : ''}{t(i.message)}</Alert>)}
-                    <Viewer project={project} calc={calc} selected={selectedPart} onSelect={setSelectedPart} />
+                    {project.modules.length > 0
+                      ? <Viewer project={project} calc={calc} selected={selectedPart} onSelect={setSelectedPart} />
+                      : <Alert tone="info">Sin muebles. Agrega un módulo a la izquierda o calcula un muro en <button type="button" className="font-bold underline" onClick={() => setTab('cladding')}>Revestimiento</button>.</Alert>}
                   </div>
                 )}
+                {tab === 'cladding' && <CladdingTab project={project} calc={calc} onProject={update} readOnly={readOnly} />}
                 {tab === 'parts' && <PartsTab plan={plan} selected={selectedPart} onSelect={setSelectedPart} />}
                 {tab === 'cut' && <CutTab plan={plan} project={project} onCut={(c) => update({ ...project, cut: c })} />}
                 {tab === 'hardware' && <HardwareTab plan={plan} />}

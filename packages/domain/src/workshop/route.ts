@@ -69,6 +69,10 @@ export function workshopRoute(project: Project, plan: ManufacturingPlan, catalog
   const fx = calc.modules.flatMap((m) => m.fixtures ?? []);
   const nOutlets = fx.filter((f) => f.kind === 'outlet').length, nGrommets = fx.filter((f) => f.kind === 'grommet').length;
   const hasPower = fx.some((f) => f.kind === 'outlet' || f.kind === 'cable_exit' || f.kind === 'bulb');
+  const clad = calc.cladding ?? [];
+  const cladM2 = clad.reduce((s, c) => s + c.netAreaM2, 0);
+  const cladWpc = clad.some((c) => c.material === 'wpc');
+  const cladClips = clad.some((c) => c.hardware.some((h) => h.productKey === 'clad:clip'));
   const hinges = calc.hardware.filter((h) => h.category === 'hinge');
   const hingeTotal = hinges.reduce((s, h) => s + h.quantity, 0);
   const halfHinges = hinges.filter((h) => h.productKey === 'hw:hinge_half_overlay_110').reduce((s, h) => s + h.quantity, 0);
@@ -173,7 +177,7 @@ export function workshopRoute(project: Project, plan: ManufacturingPlan, catalog
       alerts: calc.issues.filter((i) => i.severity === 'error').length ? [`${calc.issues.filter((i) => i.severity === 'error').length} error(es) bloqueantes en el proyecto.`] : [],
     },
     empaque: {
-      include: true, equipment: ['empaque'],
+      include: calc.parts.length > 0, equipment: ['empaque'],
       metrics: [
         { label: 'Peso total de tableros', value: `${fmt(totalWeight, 1)} kg` },
         ...calc.modules.map((m) => ({ label: `Peso ${m.moduleId}`, value: `${fmt(m.weightKg, 1)} kg${m.weightKg > 25 ? ' · 2 personas' : ''}` })),
@@ -181,15 +185,16 @@ export function workshopRoute(project: Project, plan: ManufacturingPlan, catalog
       alerts: heavy.length ? [`${heavy.length} módulo(s) de más de 25 kg: maniobra entre dos personas.`] : [],
     },
     instalacion: {
-      include: true, equipment: ['nivel', 'rotomartillo', 'atornillador'],
+      include: true, equipment: ['nivel', 'rotomartillo', 'atornillador', ...(clad.length ? ['sierra-ingleteadora', 'pistola-calafateo'] : [])],
       metrics: [
         ...(anchors ? [{ label: 'Anclajes / colgadores', value: String(anchors) }] : []),
         ...(levelers ? [{ label: 'Patas niveladoras', value: String(levelers) }] : []),
         ...(wallModules ? [{ label: 'Módulos a muro', value: String(wallModules) }] : []),
         ...(ledDriver.length ? [{ label: 'Fuente LED', value: ledDriver.map((d) => `${d.quantity} × ${d.description}`).join(' · ') }] : []),
         ...(nOutlets + nGrommets ? [{ label: 'Conexión eléctrica', value: `${nOutlets} contacto(s) · ${nGrommets} pasacables` }] : []),
+        ...clad.map((c) => ({ label: `Revestimiento ${c.wallId}`, value: `${c.netAreaM2} m² · ${c.pieces} ${c.unit === 'hoja' ? 'hoja(s)' : 'pieza(s)'} ${c.material === 'wpc' ? 'de lambrín WPC' : 'de mármol PVC'}` })),
       ],
-      alerts: [...(anchors ? ['Elegir taquete según el muro y validar la carga del anclaje.'] : []), ...(ledDriver.length ? ['Fuente LED: conexión a 127 V por electricista; dejarla ventilada y accesible.'] : []), ...(hasPower ? ['Conexión eléctrica: la hace un electricista, con tierra física.'] : [])],
+      alerts: [...(anchors ? ['Elegir taquete según el muro y validar la carga del anclaje.'] : []), ...(ledDriver.length ? ['Fuente LED: conexión a 127 V por electricista; dejarla ventilada y accesible.'] : []), ...(hasPower ? ['Conexión eléctrica: la hace un electricista, con tierra física.'] : []), ...(clad.length ? ['Revestimiento: muro seco y plano; revisar tubería y cables antes de taladrar.'] : [])],
     },
   };
 
@@ -230,7 +235,11 @@ export function workshopRoute(project: Project, plan: ManufacturingPlan, catalog
     ...(powerHoles ? [need('sierra-copa', 'esencial', `${powerHoles} barreno(s) Ø60 para contactos y pasacables`)] : []),
     ...(hasPower ? [need('probador-electrico', 'esencial', 'Probar contactos y luces al conectar')] : []),
     need('nivel', 'esencial', 'Instalación a nivel y plomo'),
-    need('rotomartillo', anchors ? 'esencial' : 'recomendado', anchors ? `${anchors} anclajes/colgadores a muro` : 'Fijaciones en obra'),
+    need('rotomartillo', anchors || cladClips ? 'esencial' : 'recomendado', anchors ? `${anchors} anclajes/colgadores a muro` : cladClips ? 'Taquetes del bastidor del revestimiento' : 'Fijaciones en obra'),
+    ...(clad.length ? [
+      need('sierra-ingleteadora', 'esencial', `Cortes de ${cladWpc ? 'lambrín' : 'lámina'} (${fmt(cladM2, 1)} m²)`),
+      need('pistola-calafateo', 'esencial', 'Adhesivo de montaje y silicón'),
+    ] : []),
   ];
   return { stations, equipment };
 }

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 /** Etapa a la que pertenece cada pestaña del editor (igual que en la app). */
 const GROUP: Record<string, string> = {
-  model: 'design',
+  model: 'design', cladding: 'design',
   parts: 'build', cut: 'build', hardware: 'build', machining: 'build', assembly: 'build', workshop: 'build',
   price: 'sell', quote: 'sell', offers: 'sell',
   qc: 'deliver', export: 'deliver', history: 'deliver',
@@ -12,5 +12,5 @@ const GROUP: Record<string, string> = {
 export async function openTab(page: Page, id: string) {
   const g = GROUP[id]!;
   await page.getByTestId(`group-${g}`).click();
-  if (g !== 'design') await page.getByTestId(`tab-${id}`).click();
+  await page.getByTestId(`tab-${id}`).click();
 }

@@ -82,6 +82,21 @@ export const MARKET_REFERENCE_MTY: Record<string, MarketRef> = {
   'hw:bed_leg': ref(320, 200, 500, 'pza'),
   'hw:mattress_strap': ref(90, 60, 140, 'pza'),
   'hw:magnet_catch': ref(25, 15, 40, 'pza'),
+  'clad:wpc160x2900': ref(175, 130, 240, 'pza', 'Lambrín WPC interior 16 × 290 cm.'),
+  'clad:wpc200x2900': ref(230, 170, 310, 'pza'),
+  'clad:pvcmarble1220x2440': ref(780, 600, 1050, 'hoja', 'Lámina mármol PVC UV 3 mm.'),
+  'clad:pvcmarble1220x2800': ref(920, 720, 1200, 'hoja'),
+  'clad:clip': ref(2, 1.2, 3.5, 'pza', 'Bolsa de 50–100 clips.'),
+  'clad:screw_clip': ref(0.6, 0.4, 1, 'pza'),
+  'clad:batten': ref(18, 12, 28, 'm', 'Listón de pino tratado 1 × 2".'),
+  'clad:anchor': ref(1.6, 1, 2.5, 'pza'),
+  'clad:adhesive': ref(95, 70, 140, 'cartucho', 'Adhesivo de montaje 300 ml.'),
+  'clad:silicone': ref(85, 60, 120, 'cartucho'),
+  'clad:trim_wpc': ref(48, 30, 70, 'm'),
+  'clad:trim_pvc': ref(32, 20, 50, 'm'),
+  'clad:h_profile': ref(35, 22, 55, 'm'),
+  'clad:corner_out': ref(42, 28, 65, 'm'),
+  'clad:corner_in': ref(38, 25, 60, 'm'),
 };
 
 /** Rango de precio de venta en Monterrey por metro lineal de frente (MXN sin IVA, instalado, melamina, sin cubierta ni electrodomésticos). */
@@ -102,6 +117,8 @@ export const MARKET_RANGES_MTY: Record<string, { label: string; lowCents: Cents;
   escritorio_abatible: { label: 'Escritorio abatible (por pieza)', lowCents: 450000, highCents: 900000 },
   cama_abatible: { label: 'Cama abatible individual (por pieza)', lowCents: 1800000, highCents: 3500000 },
   mesa_abatible: { label: 'Mesa abatible de pared (por pieza)', lowCents: 250000, highCents: 550000 },
+  revestimiento_wpc: { label: 'Lambrín WPC instalado (por m²)', lowCents: 80000, highCents: 140000 },
+  revestimiento_pvc: { label: 'Mármol PVC instalado (por m²)', lowCents: 60000, highCents: 110000 },
 };
 
 const FAMILY_RANGE: Record<string, keyof typeof MARKET_RANGES_MTY> = {
@@ -333,6 +350,13 @@ export function marketEstimate(project: Project, plan: ManufacturingPlan, catalo
   add('electrico', 'Conexión eléctrica', nOut * 25 + nGrom * 8 + nExit * 5, 'oficial', `${nOut} contactos × 25 min + ${nGrom} pasacables × 8 + ${nExit} salidas × 5`);
   const folds = calc.modules.filter((m) => m.fold).map((m) => m.fold!.kind);
   add('abatible', 'Mecanismo abatible', folds.reduce((t, k) => t + (k === 'bed' ? 120 : k === 'desk' ? 40 : 25), 0), 'oficial+ayudante', folds.map((k) => (k === 'bed' ? 'cama 120 min' : k === 'desk' ? 'escritorio 40 min' : 'mesa 25 min')).join(' + '));
+  const clad = calc.cladding ?? [];
+  const cladMin = clad.reduce((t, c) => {
+    const wall = project.cladding?.find((w) => w.id === c.wallId);
+    const perM2 = c.material === 'wpc' ? (wall?.method === 'clips' ? 30 : 20) : 25;
+    return t + c.netAreaM2 * perM2 + (wall?.openings.length ?? 0) * 15;
+  }, 0);
+  add('revestimiento', 'Revestimiento de muros', cladMin, 'oficial+ayudante', clad.map((c) => `${c.netAreaM2} m² ${c.material === 'wpc' ? 'lambrín' : 'mármol PVC'}`).join(' + ') + ' · 20–30 min/m² + 15 min por hueco');
   add('empaque', 'Empaque', modules * 10, 'oficial+ayudante', `${modules} módulos × 10 min`);
   if (settings.includeInstallation) add('instalacion', 'Instalación en obra', (modules - wallOrTall) * 60 + wallOrTall * 75 + ledModules * 20, 'oficial+ayudante', `${modules - wallOrTall} × 60 min + ${wallOrTall} aéreos/altos × 75 min + ${ledModules} con LED × 20 min`);
   const laborCents = labor.reduce((s, l) => s + l.cents, 0);
@@ -358,6 +382,15 @@ export function marketEstimate(project: Project, plan: ManufacturingPlan, catalo
     g.linearM = r2(g.linearM + units);
     g.lowCents += Math.round(r.lowCents * units);
     g.highCents += Math.round(r.highCents * units);
+    groups.set(k, g);
+  }
+  for (const c of calc.cladding ?? []) {
+    const k = c.material === 'wpc' ? 'revestimiento_wpc' : 'revestimiento_pvc';
+    const r = MARKET_RANGES_MTY[k]!;
+    const g = groups.get(k) ?? { label: r.label, linearM: 0, lowCents: 0, highCents: 0 };
+    g.linearM = r2(g.linearM + c.netAreaM2);
+    g.lowCents += Math.round(r.lowCents * c.netAreaM2);
+    g.highCents += Math.round(r.highCents * c.netAreaM2);
     groups.set(k, g);
   }
   if (ledM > 0) {

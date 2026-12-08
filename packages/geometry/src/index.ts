@@ -535,6 +535,7 @@ export function cutSheetSvg(s: CutSheetInput, width = 820, fluid = false): strin
 export * from './workshop';
 export * from './render';
 export * from './cutplan';
+export * from './cladding';
 export * from './assembly';
 
 

@@ -195,7 +195,7 @@ export const FAMILIES: FamilyDefinition[] = [
 ];
 
 export const CATEGORY_LABELS: Record<FamilyDefinition['category'], string> = {
-  kitchen: 'Cocina', bedroom: 'Recámara', office: 'Oficina', living: 'Sala', bath: 'Baño', service: 'Servicios', commercial: 'Comercial', space: 'Ahorra espacio', custom: 'A medida',
+  kitchen: 'Cocina', bedroom: 'Recámara', office: 'Oficina', living: 'Sala', bath: 'Baño', service: 'Servicios', commercial: 'Comercial', space: 'Ahorra espacio', walls: 'Revestimientos', custom: 'A medida',
 };
 
 export const FAMILY_STATUS_LABELS: Record<FamilyDefinition['status'], string> = {
