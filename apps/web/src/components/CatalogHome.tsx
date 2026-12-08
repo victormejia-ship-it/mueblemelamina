@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, Bath, BedDouble, Briefcase, CookingPot, LayoutGrid, LoaderCircle, Search, Shapes, Sofa, Store, WashingMachine, X, type LucideIcon,
+  ArrowRight, Bath, BrickWall, BedDouble, Briefcase, CookingPot, LayoutGrid, LoaderCircle, Search, Shapes, Sofa, Store, WashingMachine, X, type LucideIcon,
 } from 'lucide-react';
 import type { ProjectSummary } from '@ms/domain';
 import { errorMessage } from '@/lib/api';
@@ -13,7 +13,7 @@ import { Alert } from './ui';
 export interface CatalogItem { id: string; name: string; category: string; categoryLabel: string; status: string; dims: string; svg: string }
 
 const CAT_ICON: Record<string, LucideIcon> = {
-  kitchen: CookingPot, bedroom: BedDouble, office: Briefcase, living: Sofa, bath: Bath, service: WashingMachine, commercial: Store, custom: Shapes,
+  kitchen: CookingPot, bedroom: BedDouble, office: Briefcase, living: Sofa, bath: Bath, service: WashingMachine, commercial: Store, custom: Shapes, walls: BrickWall,
 };
 
 /** Portada: elegir un mueble y empezar a diseñar con un toque. */
@@ -62,7 +62,7 @@ export function CatalogHome({ items, categories }: { items: CatalogItem[]; categ
           <div className="flex gap-2 overflow-x-auto pb-1">
             {recent.map((p) => (
               <Link key={p.id} href={`/editor?id=${encodeURIComponent(p.id)}`} className="group flex min-w-[220px] items-center justify-between gap-3 rounded-xl border border-line bg-panel-2 px-3 py-2.5 transition hover:border-accent">
-                <span className="min-w-0"><span className="block truncate font-semibold">{p.name}</span><span className="text-[12px] text-muted">{p.moduleCount} módulo(s)</span></span>
+                <span className="min-w-0"><span className="block truncate font-semibold">{p.name}</span><span className="text-[12px] text-muted">{p.moduleCount ? `${p.moduleCount} módulo(s)` : 'Revestimiento'}</span></span>
                 <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-accent transition group-hover:translate-x-0.5" />
               </Link>
             ))}

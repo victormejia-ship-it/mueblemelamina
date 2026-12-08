@@ -19,7 +19,7 @@ export const SCHEMA_VERSION = '1.0.0';
 // Catálogo
 // ---------------------------------------------------------------------------
 
-export type FamilyCategory = 'kitchen' | 'bedroom' | 'office' | 'living' | 'bath' | 'service' | 'commercial' | 'space' | 'custom';
+export type FamilyCategory = 'kitchen' | 'bedroom' | 'office' | 'living' | 'bath' | 'service' | 'commercial' | 'space' | 'walls' | 'custom';
 export type GeometryStrategy = 'box' | 'wardrobe' | 'desk' | 'composite';
 /**
  * verified_vertical: implementación constructiva cubierta por pruebas (gabinete, clóset, escritorio).
@@ -145,7 +145,8 @@ export type HardwareCategory =
   | 'hinge' | 'drawer_slide' | 'cam_connector' | 'dowel' | 'shelf_pin' | 'handle' | 'leveler'
   | 'screw' | 'wall_anchor' | 'hanging_rail' | 'hanging_rail_support' | 'soft_close' | 'lift_system'
   | 'plinth_clip' | 'adhesive'
-  | 'led_strip' | 'led_profile' | 'led_driver' | 'led_sensor' | 'led_cable' | 'power' | 'mirror' | 'leg';
+  | 'led_strip' | 'led_profile' | 'led_driver' | 'led_sensor' | 'led_cable' | 'power' | 'mirror' | 'leg'
+  | 'cladding' | 'cladding_accessory';
 
 export interface HingeRule { maxDoorHeightMm: Mm; hingesPerDoor: number }
 
@@ -174,6 +175,12 @@ export interface HardwareProduct {
     grooveDepthMm?: Mm;
     /** LED: potencia nominal de la fuente (W). */
     driverWatts?: number;
+    /** Revestimiento en tiras (lambrín): ancho útil (cubre) y largo de la pieza. */
+    coverWidthMm?: Mm;
+    panelLengthMm?: Mm;
+    /** Revestimiento en hojas (mármol PVC): ancho y largo de la hoja. */
+    sheetWidthMm?: Mm;
+    sheetLengthMm?: Mm;
     /** Bisagras: tabla de cantidad por alto de puerta (fabricante). */
     hingeRules?: HingeRule[];
     /** Bisagras: espesor de puerta admitido [mín, máx] en mm. */
@@ -361,6 +368,30 @@ export interface Approval {
   validationEvidence: string;
 }
 
+/** Revestimiento de muro. */
+export type CladdingMaterial = 'wpc' | 'pvc_marble';
+/** clips: sobre bastidor de listones; adhesive: pegado; profiles: pegado con perfiles H en las juntas (hojas). */
+export type CladdingMethod = 'clips' | 'adhesive' | 'profiles';
+
+/** Hueco que no se reviste (puerta, ventana, contacto grande). Medidas desde la esquina inferior izquierda del muro. */
+export interface CladdingOpening { id: string; label: string; widthMm: Mm; heightMm: Mm; xMm: Mm; yMm: Mm }
+
+export interface CladdingWall {
+  id: string;
+  label: string;
+  widthMm: Mm;
+  heightMm: Mm;
+  material: CladdingMaterial;
+  productId: string;
+  /** Lambrín: tiras verticales u horizontales. */
+  orientation: 'vertical' | 'horizontal';
+  method: CladdingMethod;
+  openings: CladdingOpening[];
+  /** Esquinas del muro que llevan esquinero (exteriores e interiores). */
+  outsideCorners: number;
+  insideCorners: number;
+}
+
 export interface Project {
   schemaVersion: string;
   id: string;
@@ -372,6 +403,8 @@ export interface Project {
   createdAt: string;
   updatedAt: string;
   modules: ModuleSpec[];
+  /** Revestimientos de muro (lambrín WPC, mármol PVC). */
+  cladding: CladdingWall[];
   pricing: PricingSettings;
   cut: CutSettings;
   manufacturing: ManufacturingSettings;
@@ -554,6 +587,8 @@ export interface ProjectCalculation {
   releaseStatus: ReleaseStatus;
   /** Tramos LED de todo el proyecto (coordenadas del módulo; sumar offsetXMm/offsetYMm del módulo). */
   ledRuns: LedRun[];
+  /** Revestimientos de muro calculados. */
+  cladding: import('./engine/cladding').CladdingResult[];
   totals: { panelCount: number; partModels: number; panelAreaM2: number };
 }
 

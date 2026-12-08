@@ -78,7 +78,7 @@ export const HW_CATEGORY_ES: Record<string, string> = {
   leveler: 'Pata niveladora', screw: 'Tornillo', wall_anchor: 'Anclaje a muro', hanging_rail: 'Tubo de colgar', hanging_rail_support: 'Soporte de tubo',
   soft_close: 'Cierre suave', lift_system: 'Sistema abatible', plinth_clip: 'Clip de zoclo', adhesive: 'Adhesivo',
   led_strip: 'Tira LED', led_profile: 'Perfil LED', led_driver: 'Fuente LED', led_sensor: 'Sensor LED', led_cable: 'Cable LED',
-  power: 'Eléctrico', mirror: 'Espejo', leg: 'Pata',
+  power: 'Eléctrico', mirror: 'Espejo', leg: 'Pata', cladding: 'Revestimiento', cladding_accessory: 'Accesorio de revestimiento',
 };
 export const hwCategoryLabel = (c: string, lang: CodeLang = 'es') => (lang === 'en' ? c : HW_CATEGORY_ES[c] ?? c);
 export const VALIDATION_ES: Record<string, string> = { verified: 'Verificado', pending_validation: 'Pendiente de validación', blocked: 'Bloqueado' };

@@ -191,7 +191,7 @@ export function PriceTab({ plan, project, onPricing, readOnly }: { plan: Manufac
           </div>
           <div className="flex justify-between text-[12px] text-muted"><span>{mxn(e.market.lowCents)}</span><span className="font-semibold text-[#9fe0bd]">rango de mercado</span><span>{mxn(e.market.highCents)}</span></div>
           <ul className="mt-1 flex flex-wrap gap-1.5 text-[11.5px] text-muted">
-            {e.market.breakdown.map((g) => <li key={g.label} className="rounded-full bg-[#1d3140] px-2 py-0.5">{g.label}: {g.linearM} {g.label.includes('pieza') ? 'pza' : 'm'} · {mxn(g.lowCents)}–{mxn(g.highCents)}</li>)}
+            {e.market.breakdown.map((g) => <li key={g.label} className="rounded-full bg-[#1d3140] px-2 py-0.5">{g.label}: {g.linearM} {g.label.includes('m²') ? 'm²' : g.label.includes('pieza') ? 'pza' : 'm'} · {mxn(g.lowCents)}–{mxn(g.highCents)}</li>)}
           </ul>
         </section>
       )}

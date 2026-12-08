@@ -6,6 +6,7 @@ import {
 } from '../types';
 import { r2 } from './helpers';
 import { ledDrivers } from './led';
+import { calculateCladding } from './cladding';
 import { calculateModule } from './module';
 
 /** Calcula el proyecto completo. Determinista: misma entrada => misma salida (sin fechas ni azar). */
@@ -32,7 +33,8 @@ export function calculateProject(project: Project, catalog: Catalog): ProjectCal
       issues.push({ code: 'TRANSPORT_SIZE', severity: 'warning', moduleId: spec.id, message: `${spec.label}: dimensión > 2400 mm; verificar formatos de tablero, transporte y acceso a obra; considerar dividir en módulos.` });
     }
   }
-  if (project.modules.length === 0) issues.push({ code: 'EMPTY_PROJECT', severity: 'error', message: 'El proyecto no tiene módulos.' });
+  const cladding = (project.cladding ?? []).map((w) => calculateCladding(w, catalogLookup(catalog)));
+  if (project.modules.length === 0 && cladding.length === 0) issues.push({ code: 'EMPTY_PROJECT', severity: 'error', message: 'El proyecto no tiene módulos ni revestimientos.' });
   issues.push(...adjacencyIssues(project.modules));
   const idSet = new Set<string>();
   for (const m of project.modules) {
@@ -43,7 +45,8 @@ export function calculateProject(project: Project, catalog: Catalog): ProjectCal
   const parts = modules.flatMap((m) => m.parts);
   const hardware = aggregateHardware(modules.flatMap((m) => m.hardware));
   hardware.push(...ledDrivers(hardware, catalogLookup(catalog)));
-  const allIssues = [...modules.flatMap((m) => m.issues), ...issues];
+  hardware.push(...cladding.flatMap((c) => c.hardware));
+  const allIssues = [...modules.flatMap((m) => m.issues), ...cladding.flatMap((c) => c.issues), ...issues];
   const edgeBands = edgeBandTotals(parts, catalog, project.pricing.edgeAllowancePerSegmentMm, project.pricing.edgeWastePct);
   const machining = modules.flatMap((m) => m.machining);
 
@@ -58,6 +61,7 @@ export function calculateProject(project: Project, catalog: Catalog): ProjectCal
     edgeBands,
     issues: allIssues,
     ledRuns: modules.flatMap((m) => m.ledRuns),
+    cladding,
     releaseStatus: releaseStatus(project, allIssues, machining.some((o) => o.validationStatus !== 'verified')),
     totals: {
       panelCount: parts.reduce((n, p) => n + p.quantity, 0),
